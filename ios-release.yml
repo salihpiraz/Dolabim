@@ -1,0 +1,28 @@
+- name: Export IPA
+     env:
+       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+     run: |
+       cat <<EOF > $RUNNER_TEMP/ExportOptions.plist
+       <?xml version="1.0" encoding="UTF-8"?>
+       <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+       <plist version="1.0">
+       <dict>
+         <key>method</key>
+         <string>app-store-connect</string>
+         <key>teamID</key>
+         <string>${APPLE_TEAM_ID}</string>
+         <key>signingStyle</key>
+         <string>manual</string>
+         <key>provisioningProfiles</key>
+         <dict>
+           <key>com.dolabim.gardirop</key>
+           <string>Dolabim_App_Store</string>
+         </dict>
+       </dict>
+       </plist>
+       EOF
+
+       xcodebuild -exportArchive \
+         -archivePath $RUNNER_TEMP/App.xcarchive \
+         -exportOptionsPlist $RUNNER_TEMP/ExportOptions.plist \
+         -exportPath $RUNNER_TEMP/export
