@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 
 export default function Modal({ onClose, children, title }) {
   const overlayRef = useRef(null)
@@ -15,7 +16,7 @@ export default function Modal({ onClose, children, title }) {
     }
   }, [onClose])
 
-  return (
+  return createPortal(
     <div
       ref={overlayRef}
       className="modal-backdrop"
@@ -47,6 +48,7 @@ export default function Modal({ onClose, children, title }) {
         )}
         <div className="pb-8">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
