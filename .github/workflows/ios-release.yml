@@ -49,20 +49,39 @@ jobs:
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
           cp $PP_PATH ~/Library/MobileDevice/Provisioning\ Profiles
 
-      - name: Build & Archive iOS App
+      - name: Configure Signing & Archive iOS App
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
+          python3 - <<'PY'
+          import os, re
+          path = "ios/App/App.xcodeproj/project.pbxproj"
+          team_id = os.environ["APPLE_TEAM_ID"]
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          for key in ["CODE_SIGN_STYLE", "DEVELOPMENT_TEAM", "PROVISIONING_PROFILE_SPECIFIER", "CODE_SIGN_IDENTITY"]:
+              content = re.sub(rf'^\s*"?{key}[^=]*=.*;\n', '', content, flags=re.MULTILINE)
+
+          replacement = (
+              '\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.dolabim.gardirop;\n'
+              '\t\t\t\tCODE_SIGN_STYLE = Manual;\n'
+              f'\t\t\t\tDEVELOPMENT_TEAM = {team_id};\n'
+              '\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = Dolabim_App_Store;\n'
+              '\t\t\t\t"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";'
+          )
+          content = re.sub(r'^\s*PRODUCT_BUNDLE_IDENTIFIER\s*=.*;', replacement, content, flags=re.MULTILINE)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+          PY
+
           cd ios/App
           xcodebuild -project App.xcodeproj \
             -scheme App \
             -configuration Release \
-            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
             -archivePath $RUNNER_TEMP/App.xcarchive \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-            CODE_SIGN_STYLE=Manual \
-            PROVISIONING_PROFILE_SPECIFIER="Dolabim_App_Store" \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
             archive
 
       - name: Export IPA
