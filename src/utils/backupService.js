@@ -1,5 +1,5 @@
 import JSZip from 'jszip'
-import { db, getTodayKey } from '../db/database'
+import { db, getItemImageBlob, getTodayKey } from '../db/database'
 import { saveOrShareBlob } from './platformBridge'
 
 function getExtensionFromMime(mime = '') {
@@ -30,16 +30,17 @@ export async function exportWardrobeZip() {
 
   const serializedClothes = clothes.map(item => {
     let imagePath = null
-    if (item.imageBlob) {
-      const ext = getExtensionFromMime(item.imageBlob.type)
+    const itemBlob = getItemImageBlob(item)
+    if (itemBlob) {
+      const ext = getExtensionFromMime(itemBlob.type)
       imagePath = `images/item-${item.id}.${ext}`
-      zip.file(imagePath, item.imageBlob)
+      zip.file(imagePath, itemBlob)
     }
 
     return {
       legacyId: item.id,
       imagePath,
-      imageMime: item.imageBlob?.type || 'image/png',
+      imageMime: itemBlob?.type || item.imageMime || 'image/png',
       category: item.category,
       color: item.color,
       styles: item.styles || [],
@@ -122,18 +123,19 @@ export async function importWardrobeZip(file, { mode = 'replace' } = {}) {
     throw new Error('Yedek dosyası formatı bozuk.')
   }
 
-  // Görsel Blob'larını bellek içinde hazırla
+  // Görsel verilerini bellek içinde hazırla (ArrayBuffer olarak)
   const preparedClothes = await Promise.all(
     manifest.clothes.map(async (c) => {
-      let imageBlob = null
+      let imageData = null
+      let imageMime = c.imageMime || (c.imagePath ? getMimeFromPath(c.imagePath) : null)
       if (c.imagePath && zip.file(c.imagePath)) {
-        const rawData = await zip.file(c.imagePath).async('arraybuffer')
-        imageBlob = new Blob([rawData], { type: c.imageMime || getMimeFromPath(c.imagePath) })
+        imageData = await zip.file(c.imagePath).async('arraybuffer')
       }
       return {
         legacyId: c.legacyId,
         record: {
-          imageBlob,
+          imageData,
+          imageMime,
           category: c.category,
           color: c.color,
           styles: c.styles || [],

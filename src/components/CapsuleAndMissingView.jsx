@@ -200,7 +200,7 @@ export default function CapsuleAndMissingView({ clothes }) {
 }
 
 function CapsuleThumb({ item }) {
-  const url = useBlobUrl(item.imageBlob)
+  const url = useBlobUrl(item)
   const cat = CATEGORIES.find(c => c.id === item.category)
 
   return (

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react'
-import { db } from '../db/database'
+import { blobToStoredImage, db } from '../db/database'
 import { CATEGORIES, COLORS, STYLES, WEATHERS } from '../utils/outfitEngine'
 import { detectDominantColor } from '../utils/colorDetector'
 import { detectClothingCategory } from '../utils/categoryDetector'
@@ -226,9 +226,11 @@ export default function AddClothingScreen() {
       const sourceBlob = processedBlob || rawFile
       // IndexedDB depolama ve iOS WebView bellek optimizasyonu için WebP (0.85) sıkıştırma
       const finalBlob = await convertBlobToWebP(sourceBlob, 0.85, 1024)
+      const { imageData, imageMime } = await blobToStoredImage(finalBlob)
 
       await db.clothes.add({
-        imageBlob: finalBlob,
+        imageData,
+        imageMime,
         category,
         color,
         styles,
@@ -277,7 +279,7 @@ export default function AddClothingScreen() {
         <p className="text-sm text-zinc-500 mt-1">Dolabına yeni bir parça ekle</p>
       </div>
 
-      <div className="px-4 py-5 space-y-6 pb-24">
+      <div className="px-4 py-5 space-y-6 pb-6">
         {/* Fotoğraf Alanı */}
         <section>
           <SectionLabel>Fotoğraf</SectionLabel>
@@ -345,8 +347,11 @@ export default function AddClothingScreen() {
             type="file"
             accept="image/*"
             className="hidden"
-            capture="environment"
-            onChange={e => handleFileSelect(e.target.files?.[0])}
+            onChange={e => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              handleFileSelect(file)
+            }}
           />
 
           {mlNotice && (

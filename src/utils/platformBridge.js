@@ -120,6 +120,18 @@ export async function convertBlobToWebP(blobOrFile, quality = 0.85, maxDim = 102
       return webpBlob
     }
 
+    const isOpaqueJpeg = blobOrFile.type === 'image/jpeg' || blobOrFile.type === 'image/jpg'
+    if (isOpaqueJpeg) {
+      const jpegBlob = await new Promise((resolve) =>
+        canvas.toBlob(resolve, 'image/jpeg', quality)
+      )
+      return jpegBlob || blobOrFile
+    }
+
+    if (webpBlob && webpBlob.type === 'image/png') {
+      return webpBlob
+    }
+
     const pngBlob = await new Promise((resolve) =>
       canvas.toBlob(resolve, 'image/png')
     )
@@ -191,13 +203,20 @@ export async function saveOrShareBlob({ blob, fileName, mimeType, title, text })
       data: base64Data,
       directory: Directory.Cache,
     })
-    await Share.share({
-      title,
-      text,
-      files: [written.uri],
-      dialogTitle: title,
-    })
-    return 'shared'
+    try {
+      await Share.share({
+        title,
+        text,
+        files: [written.uri],
+        dialogTitle: title,
+      })
+      return 'shared'
+    } catch (err) {
+      if (err?.name === 'AbortError' || err?.message?.toLowerCase().includes('cancel')) {
+        return 'cancelled'
+      }
+      throw err
+    }
   }
 
   // Web / PWA: navigator.share destekleniyorsa kullan

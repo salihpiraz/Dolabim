@@ -206,7 +206,9 @@ export default function WearLogView({ clothes, onSelectItem }) {
 }
 
 function LogThumb({ item, onClick }) {
-  const url = useBlobUrl(item.imageBlob)
+  const url = useBlobUrl(item)
+  const [failedUrl, setFailedUrl] = useState(null)
+  const showImg = Boolean(url && failedUrl !== url)
   const cat = CATEGORIES.find(c => c.id === item.category)
 
   return (
@@ -215,8 +217,8 @@ function LogThumb({ item, onClick }) {
       className="flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden flex items-center justify-center"
       style={{ background: '#09090B', border: '1px solid #27272A' }}
     >
-      {url ? (
-        <img src={url} alt={cat?.label} className="w-full h-full object-contain p-1" />
+      {showImg ? (
+        <img src={url} alt={cat?.label} className="w-full h-full object-contain p-1" onError={() => setFailedUrl(url)} />
       ) : (
         <span className="text-xl">{cat?.emoji}</span>
       )}
@@ -225,7 +227,9 @@ function LogThumb({ item, onClick }) {
 }
 
 function PickerCard({ item, selected, onToggle }) {
-  const url = useBlobUrl(item.imageBlob)
+  const url = useBlobUrl(item)
+  const [failedUrl, setFailedUrl] = useState(null)
+  const showImg = Boolean(url && failedUrl !== url)
   const cat = CATEGORIES.find(c => c.id === item.category)
 
   return (
@@ -237,8 +241,8 @@ function PickerCard({ item, selected, onToggle }) {
         border: selected ? '2px solid #E4D5B7' : '1px solid #27272A',
       }}
     >
-      {url ? (
-        <img src={url} alt={cat?.label} className="w-full h-full object-contain p-1.5" />
+      {showImg ? (
+        <img src={url} alt={cat?.label} className="w-full h-full object-contain p-1.5" onError={() => setFailedUrl(url)} />
       ) : (
         <span className="text-2xl">{cat?.emoji}</span>
       )}

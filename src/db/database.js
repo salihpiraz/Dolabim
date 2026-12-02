@@ -27,6 +27,36 @@ export function blobToUrl(blob) {
 }
 
 /**
+ * Kıyafet kaydından (yeni ArrayBuffer veya eski Blob formatından) okunabilir Blob üretir.
+ */
+export function getItemImageBlob(item) {
+  if (!item) return null
+  if (item.imageData) {
+    const buf = item.imageData
+    const byteLength = buf.byteLength ?? buf.length ?? 0
+    if (byteLength === 0) return null
+    return new Blob([buf], { type: item.imageMime || 'image/png' })
+  }
+  if (item.imageBlob && item.imageBlob.size > 0) {
+    return item.imageBlob
+  }
+  return null
+}
+
+/**
+ * iOS WKWebView IndexedDB'de Blob güncelleme bozulmalarını önlemek için
+ * görsel Blob'unu ArrayBuffer + MIME olarak serileştirir.
+ */
+export async function blobToStoredImage(blob) {
+  if (!blob) return { imageData: null, imageMime: null }
+  const imageData = await blob.arrayBuffer()
+  return {
+    imageData,
+    imageMime: blob.type || 'image/png',
+  }
+}
+
+/**
  * Yerel tarih anahtarı üretir (YYYY-MM-DD)
  */
 export function getTodayKey(date = new Date()) {
@@ -106,15 +136,36 @@ export async function logWearItems(itemIds, meta = {}) {
   const dateKey = getTodayKey(now)
   const loadedItems = []
 
+  // Transaction dışında: eski Blob kayıtlarını ArrayBuffer'a dönüştür (IDB Blob update hatasını önler)
+  const migratedImages = new Map()
+  for (const id of uniqueIds) {
+    const existing = await db.clothes.get(id)
+    if (existing && !existing.imageData && existing.imageBlob && existing.imageBlob.size > 0) {
+      try {
+        const stored = await blobToStoredImage(existing.imageBlob)
+        if (stored.imageData && stored.imageData.byteLength > 0) {
+          migratedImages.set(id, stored)
+        }
+      } catch { /* okuma başarısızsa mevcut kayda dokunma */ }
+    }
+  }
+
   const logId = await db.transaction('rw', db.clothes, db.wearLogs, async () => {
     for (const id of uniqueIds) {
       const item = await db.clothes.get(id)
       if (item) {
         loadedItems.push(item)
-        await db.clothes.update(id, {
+        const patch = {
           lastWornAt: now,
           wearCount: (item.wearCount || 0) + 1,
-        })
+        }
+        const migrated = migratedImages.get(id)
+        if (migrated) {
+          patch.imageData = migrated.imageData
+          patch.imageMime = migrated.imageMime
+          patch.imageBlob = null
+        }
+        await db.clothes.update(id, patch)
       }
     }
 

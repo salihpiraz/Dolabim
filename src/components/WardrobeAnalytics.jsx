@@ -253,7 +253,7 @@ export default function WardrobeAnalytics({ clothes, onSelectItem }) {
 }
 
 function MiniThumb({ item, badge, onClick }) {
-  const url = useBlobUrl(item.imageBlob)
+  const url = useBlobUrl(item)
 
   return (
     <button

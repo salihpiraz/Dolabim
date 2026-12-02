@@ -1,3 +1,4 @@
+import { getItemImageBlob } from '../db/database'
 import { CATEGORIES, COLORS } from './outfitEngine'
 import { saveOrShareBlob } from './platformBridge'
 
@@ -11,6 +12,15 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath()
 }
 
+function blobToDataUrl(blob) {
+  return new Promise((resolve) => {
+    const reader = new FileReader()
+    reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null)
+    reader.onerror = () => resolve(null)
+    reader.readAsDataURL(blob)
+  })
+}
+
 function loadImageFromBlob(blob) {
   return new Promise((resolve) => {
     if (!blob) { resolve(null); return }
@@ -20,9 +30,15 @@ function loadImageFromBlob(blob) {
       URL.revokeObjectURL(url)
       resolve(img)
     }
-    img.onerror = () => {
+    img.onerror = async () => {
       URL.revokeObjectURL(url)
-      resolve(null)
+      // iOS WKWebView'da blob: URL başarısız olursa DataURL ile tekrar dene
+      const dataUrl = await blobToDataUrl(blob)
+      if (!dataUrl) { resolve(null); return }
+      const fallbackImg = new Image()
+      fallbackImg.onload = () => resolve(fallbackImg)
+      fallbackImg.onerror = () => resolve(null)
+      fallbackImg.src = dataUrl
     }
     img.src = url
   })
@@ -88,7 +104,7 @@ export async function exportOutfitToPng({ items, score, styleLabel, weatherLabel
 
   // Kıyafet ızgara alanı
   const validItems = (items || []).slice(0, 6)
-  const loadedImages = await Promise.all(validItems.map(item => loadImageFromBlob(item.imageBlob)))
+  const loadedImages = await Promise.all(validItems.map(item => loadImageFromBlob(getItemImageBlob(item))))
 
   const areaX = 84
   const areaY = 236

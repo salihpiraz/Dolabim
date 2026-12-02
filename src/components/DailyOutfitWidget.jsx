@@ -105,7 +105,9 @@ export default function DailyOutfitWidget({ clothes, wearLogs, weather, prefMap,
 }
 
 function DailyThumb({ item, onClick }) {
-  const url = useBlobUrl(item.imageBlob)
+  const url = useBlobUrl(item)
+  const [failedUrl, setFailedUrl] = useState(null)
+  const showImg = Boolean(url && failedUrl !== url)
   const cat = CATEGORIES.find(c => c.id === item.category)
 
   return (
@@ -114,8 +116,8 @@ function DailyThumb({ item, onClick }) {
       className="flex-shrink-0 w-14 h-14 rounded-xl overflow-hidden flex items-center justify-center"
       style={{ background: '#09090B', border: '1px solid #27272A' }}
     >
-      {url ? (
-        <img src={url} alt={cat?.label} className="w-full h-full object-contain p-1" />
+      {showImg ? (
+        <img src={url} alt={cat?.label} className="w-full h-full object-contain p-1" onError={() => setFailedUrl(url)} />
       ) : (
         <span className="text-lg">{cat?.emoji}</span>
       )}

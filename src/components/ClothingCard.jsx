@@ -5,7 +5,9 @@ import { useBlobUrl } from '../hooks/useBlobUrl'
 import { Trash2, X, CalendarCheck, Clock, Check } from 'lucide-react'
 
 export default function ClothingCard({ item, onClick }) {
-  const url = useBlobUrl(item.imageBlob)
+  const url = useBlobUrl(item)
+  const [failedUrl, setFailedUrl] = useState(null)
+  const showImg = Boolean(url && failedUrl !== url)
 
   const color = COLORS.find(c => c.id === item.color)
   const category = CATEGORIES.find(c => c.id === item.category)
@@ -40,12 +42,13 @@ export default function ClothingCard({ item, onClick }) {
         </div>
       )}
 
-      {url ? (
+      {showImg ? (
         <img
           src={url}
           alt={category?.label}
           className="w-full h-full object-contain p-2"
           draggable={false}
+          onError={() => setFailedUrl(url)}
         />
       ) : (
         <div className="w-full h-full flex items-center justify-center text-5xl">
@@ -74,8 +77,11 @@ export default function ClothingCard({ item, onClick }) {
 }
 
 export function ClothingDetailModal({ item, onClose }) {
-  const url = useBlobUrl(item.imageBlob)
+  const url = useBlobUrl(item)
+  const [failedUrl, setFailedUrl] = useState(null)
+  const showImg = Boolean(url && failedUrl !== url)
   const [wornJustNow, setWornJustNow] = useState(false)
+  const [savingWear, setSavingWear] = useState(false)
   const [localLastWorn, setLocalLastWorn] = useState(item.lastWornAt)
   const [localWearCount, setLocalWearCount] = useState(item.wearCount || 0)
 
@@ -90,11 +96,17 @@ export function ClothingDetailModal({ item, onClose }) {
   const wornInfo = formatLastWorn(localLastWorn)
 
   async function handleWearToday() {
-    await logWearItems([item.id])
-    setLocalLastWorn(new Date())
-    setLocalWearCount(c => c + 1)
-    setWornJustNow(true)
-    setTimeout(() => setWornJustNow(false), 2000)
+    if (savingWear) return
+    setSavingWear(true)
+    try {
+      await logWearItems([item.id])
+      setLocalLastWorn(new Date())
+      setLocalWearCount(c => c + 1)
+      setWornJustNow(true)
+      setTimeout(() => setWornJustNow(false), 2000)
+    } finally {
+      setSavingWear(false)
+    }
   }
 
   async function handleDelete() {
@@ -119,8 +131,13 @@ export function ClothingDetailModal({ item, onClose }) {
         className="rounded-2xl overflow-hidden aspect-square max-h-64 mx-auto"
         style={{ background: '#09090B', border: '1px solid #27272A' }}
       >
-        {url ? (
-          <img src={url} alt="" className="w-full h-full object-contain p-4" />
+        {showImg ? (
+          <img
+            src={url}
+            alt=""
+            className="w-full h-full object-contain p-4"
+            onError={() => setFailedUrl(url)}
+          />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-7xl">
             {category?.emoji}

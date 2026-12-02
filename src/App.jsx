@@ -32,8 +32,8 @@ function AppContent() {
         borderRight: '1px solid #27272A',
       }}
     >
-      {/* İçerik alanı — floating nav yüksekliği kadar padding */}
-      <main className="flex-1 overflow-hidden" style={{ paddingBottom: '88px' }}>
+      {/* İçerik alanı — floating nav + iOS safe area yüksekliği kadar padding */}
+      <main className="flex-1 overflow-hidden" style={{ paddingBottom: 'calc(96px + env(safe-area-inset-bottom))' }}>
         {tab === 'wardrobe' && <WardrobeScreen />}
         {tab === 'add'      && <AddClothingScreen />}
         {tab === 'outfit'   && <OutfitScreen />}

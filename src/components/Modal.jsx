@@ -46,7 +46,7 @@ export default function Modal({ onClose, children, title }) {
             </button>
           </div>
         )}
-        <div className="pb-8">{children}</div>
+        <div style={{ paddingBottom: 'max(2rem, calc(env(safe-area-inset-bottom) + 1rem))' }}>{children}</div>
       </div>
     </div>,
     document.body

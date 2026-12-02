@@ -31,7 +31,7 @@ export default function OutfitScreen() {
   const savedOutfits = useLiveQuery(() => db.savedOutfits.orderBy('createdAt').reverse().toArray())
   const prefRows = useLiveQuery(() => db.preferences.toArray(), [])
   const prefMap = useMemo(() => buildPrefMapFromRows(prefRows || []), [prefRows])
-  const { weather: liveWeather, loading: weatherLoading, refresh: refreshWeather, selectCity, useGpsLocation } = useLiveWeather()
+  const { weather: liveWeather, loading: weatherLoading, error: weatherError, refresh: refreshWeather, selectCity, useGpsLocation } = useLiveWeather()
 
   useEffect(() => {
     if (liveWeather?.profile && !manualWeatherSet) {
@@ -88,6 +88,7 @@ export default function OutfitScreen() {
           <WeatherBanner
             weather={liveWeather}
             loading={weatherLoading}
+            error={weatherError}
             onSelectCity={selectCity}
             onUseGps={useGpsLocation}
             onRefresh={() => refreshWeather(undefined, true)}
@@ -115,7 +116,7 @@ export default function OutfitScreen() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto pb-24">
+      <div className="flex-1 overflow-y-auto pb-6">
         {activeTab === 'suggest' && (
           <SuggestTab
             selectedStyle={selectedStyle} setSelectedStyle={setSelectedStyle}
@@ -392,7 +393,7 @@ function OutfitCard({ outfit, rank, styleId, weatherId, onSave }) {
 }
 
 function ClothingMini({ item }) {
-  const url = useBlobUrl(item.imageBlob)
+  const url = useBlobUrl(item)
   const cat = CATEGORIES.find(c => c.id === item.category)
 
   return (

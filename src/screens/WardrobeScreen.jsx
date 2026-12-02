@@ -68,7 +68,7 @@ export default function WardrobeScreen() {
   const wearLogs   = useLiveQuery(() => db.wearLogs.orderBy('createdAt').reverse().limit(20).toArray(), [])
   const prefRows   = useLiveQuery(() => db.preferences.toArray(), [])
   const prefMap    = useMemo(() => buildPrefMapFromRows(prefRows || []), [prefRows])
-  const { weather, loading: weatherLoading, refresh: refreshWeather, selectCity, useGpsLocation } = useLiveWeather()
+  const { weather, loading: weatherLoading, error: weatherError, refresh: refreshWeather, selectCity, useGpsLocation } = useLiveWeather()
 
   const allCategories = [
     { id: 'all', label: 'Tümü', Icon: null },
@@ -101,6 +101,7 @@ export default function WardrobeScreen() {
             <WeatherBanner
               weather={weather}
               loading={weatherLoading}
+              error={weatherError}
               onSelectCity={selectCity}
               onUseGps={useGpsLocation}
               onRefresh={() => refreshWeather(undefined, true)}
@@ -222,11 +223,14 @@ export default function WardrobeScreen() {
       </div>
 
       {/* Detail Modal */}
-      {selectedItem && (
-        <Modal onClose={() => setSelectedItem(null)}>
-          <ClothingDetailModal item={selectedItem} onClose={() => setSelectedItem(null)} />
-        </Modal>
-      )}
+      {selectedItem && (() => {
+        const activeSelectedItem = allClothes?.find(c => c.id === selectedItem.id) || selectedItem
+        return (
+          <Modal onClose={() => setSelectedItem(null)}>
+            <ClothingDetailModal item={activeSelectedItem} onClose={() => setSelectedItem(null)} />
+          </Modal>
+        )
+      })()}
 
       {/* Ayarlar & Yedekleme Modalı */}
       {settingsOpen && (

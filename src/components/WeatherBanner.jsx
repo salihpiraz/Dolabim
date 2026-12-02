@@ -11,11 +11,12 @@ const PROFILE_ICON = {
   yagmurlu: CloudRain,
 }
 
-export default function WeatherBanner({ weather, loading, onSelectCity, onUseGps, onRefresh }) {
+export default function WeatherBanner({ weather, loading, error, onSelectCity, onUseGps, onRefresh }) {
   const [modalOpen, setModalOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [searching, setSearching] = useState(false)
+  const [localError, setLocalError] = useState('')
 
   const profileObj = WEATHERS.find(w => w.id === weather?.profile)
   const WeatherIcon = PROFILE_ICON[weather?.profile] || CloudSun
@@ -24,9 +25,13 @@ export default function WeatherBanner({ weather, loading, onSelectCity, onUseGps
     e.preventDefault()
     if (query.trim().length < 2) return
     setSearching(true)
+    setLocalError('')
     try {
       const list = await searchCity(query)
       setResults(list)
+      if (list.length === 0) setLocalError('Eşleşen şehir bulunamadı.')
+    } catch {
+      setLocalError('Şehir araması yapılamadı. İnternet bağlantını kontrol et.')
     } finally {
       setSearching(false)
     }
@@ -49,7 +54,7 @@ export default function WeatherBanner({ weather, loading, onSelectCity, onUseGps
             <span className="font-semibold text-white">{weather.temp}°C</span>
             <span className="text-zinc-400 truncate max-w-[110px]">{weather.city}</span>
             {profileObj && (
-              <span className="text-[11px] px-1.5 py-0.2 rounded-full" style={{ background: 'rgba(228,213,183,0.12)' }}>
+              <span className="text-[11px] px-1.5 py-0.5 rounded-full" style={{ background: 'rgba(228,213,183,0.12)' }}>
                 {profileObj.label}
               </span>
             )}
@@ -91,8 +96,9 @@ export default function WeatherBanner({ weather, loading, onSelectCity, onUseGps
             {/* GPS Konum */}
             <button
               onClick={async () => {
-                await onUseGps()
-                setModalOpen(false)
+                setLocalError('')
+                const res = await onUseGps()
+                if (res) setModalOpen(false)
               }}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-all"
               style={{
@@ -103,6 +109,10 @@ export default function WeatherBanner({ weather, loading, onSelectCity, onUseGps
               <Navigation size={15} />
               Mevcut Konumumu Kullan (GPS)
             </button>
+
+            {(localError || error) && (
+              <p className="text-xs text-red-400 px-1">{localError || error}</p>
+            )}
 
             {/* Şehir Ara */}
             <form onSubmit={handleSearch} className="flex gap-2">
